@@ -588,7 +588,7 @@
         }
       }
     }
-    var rich = doc.querySelectorAll('.affine-page-viewport rich-text')
+    var rich = doc.querySelectorAll('rich-text')
     for (var r = 0; r < rich.length; r++) {
       if (rich[r].getAttribute('data-acde-fixed') === '1') continue
       rich[r].setAttribute('data-acde-fixed', '1')
@@ -596,7 +596,7 @@
       rich[r].style.setProperty('width', '100%', 'important')
       rich[r].style.setProperty('min-height', '1.5em', 'important')
     }
-    var lines = doc.querySelectorAll('.affine-page-viewport v-line')
+    var lines = doc.querySelectorAll('v-line')
     for (var l = 0; l < lines.length; l++) {
       if (lines[l].getAttribute('data-acde-fixed') === '1') continue
       lines[l].setAttribute('data-acde-fixed', '1')
@@ -604,7 +604,7 @@
       lines[l].style.setProperty('width', '100%', 'important')
       lines[l].style.setProperty('min-height', '1.5em', 'important')
     }
-    var texts = doc.querySelectorAll('.affine-page-viewport v-text')
+    var texts = doc.querySelectorAll('v-text')
     for (var t = 0; t < texts.length; t++) {
       if (texts[t].getAttribute('data-acde-fixed') === '1') continue
       texts[t].setAttribute('data-acde-fixed', '1')

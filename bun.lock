@@ -1,0 +1,15 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "my-app",
+      "devDependencies": {
+        "@acde/api": "file:./.acde-sdk",
+      },
+    },
+  },
+  "packages": {
+    "@acde/api": ["@acde/api@file:.acde-sdk", {}],
+  }
+}

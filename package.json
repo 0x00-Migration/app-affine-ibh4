@@ -1,11 +1,13 @@
 {
-  "name": "my-app",
+  "name": "affine",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "acdev dev",
     "build": "acdev build",
-    "check": "acdev check"
+    "check": "acdev check",
+    "runtime": "python3 scripts/fetch-runtime.py"
   },
   "devDependencies": {
     "@acde/api": "file:./.acde-sdk"

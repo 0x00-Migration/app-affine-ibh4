@@ -1,0 +1,905 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AFFiNE 知识库</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 18% 0%, #1f2a52 0%, #0a0d18 48%, #05060a 100%);
+    color: #eef1fa; font: 14px/1.6 system-ui, -apple-system, "Segoe UI", "Noto Sans SC", sans-serif; }
+  .card { width: min(760px, 92vw); padding: 36px 38px; border-radius: 20px;
+    background: rgba(15, 19, 34, .86); border: 1px solid rgba(130, 150, 255, .18);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .55); backdrop-filter: blur(14px); }
+  h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: .3px; }
+  .sub { margin: 0 0 24px; color: #96a3c4; }
+  .bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 6%; border-radius: 999px;
+    background: linear-gradient(90deg, #5b8cff, #a855f7); transition: width .6s ease; }
+  .row { display: flex; justify-content: space-between; margin: 12px 0 24px; color: #aab7d4; font-size: 13px; }
+  .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 22px; }
+  .step { padding: 9px 6px; text-align: center; border-radius: 10px; font-size: 12px;
+    color: #8797b8; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06); }
+  .step.on { color: #e4ecff; background: rgba(91,140,255,.18); border-color: rgba(91,140,255,.45); }
+  .step.done { color: #9ee6c3; background: rgba(46, 204, 133, .1); border-color: rgba(46, 204, 133, .3); }
+  pre { margin: 0; max-height: 180px; overflow: auto; padding: 12px 14px; border-radius: 12px;
+    background: rgba(0,0,0,.38); color: #9fb0cf; font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; }
+  .hint { margin-top: 18px; color: #93a4c4; font-size: 12px; }
+  .hint code { color: #cfe0ff; }
+  .error { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; display: none;
+    background: rgba(255, 86, 86, .12); border: 1px solid rgba(255, 86, 86, .35); color: #ffb4b4; }
+  .retry { margin-top: 12px; display: none; padding: 9px 16px; border-radius: 10px; border: 0; cursor: pointer;
+    background: #5b8cff; color: white; font-weight: 600; }
+  .setup { display: none; }
+  .setup h2 { margin: 0 0 4px; font-size: 21px; }
+  .setup p { margin: 0 0 18px; color: #96a3c4; }
+  .setup label { display: block; margin: 12px 0 6px; color: #c9d4ec; font-size: 13px; }
+  .setup input { width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid rgba(130,150,255,.25);
+    background: rgba(5,8,16,.6); color: #eef1fa; font-size: 14px; outline: none; }
+  .setup input:focus { border-color: #5b8cff; }
+  .setup button { margin-top: 18px; padding: 11px 20px; border-radius: 10px; border: 0; cursor: pointer;
+    background: linear-gradient(135deg, #5b8cff, #a855f7); color: white; font-weight: 700; }
+  .setup .err, .login .err { color: #ff9e9e; margin-top: 10px; min-height: 20px; font-size: 13px; }
+  .login { display: none; }
+  .login h2 { margin: 0 0 4px; font-size: 21px; }
+  .login p { margin: 0 0 18px; color: #96a3c4; }
+  .login label { display: block; margin: 12px 0 6px; color: #c9d4ec; font-size: 13px; }
+  .login input { width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid rgba(130,150,255,.25);
+    background: rgba(5,8,16,.6); color: #eef1fa; font-size: 14px; outline: none; }
+  .login input:focus { border-color: #5b8cff; }
+  .login button { margin-top: 18px; padding: 11px 20px; border-radius: 10px; border: 0; cursor: pointer;
+    background: linear-gradient(135deg, #5b8cff, #a855f7); color: white; font-weight: 700; }
+  #af-tools { position: fixed; right: 16px; bottom: 16px; z-index: 2147483647; display: none;
+    gap: 8px; font: 13px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans SC", sans-serif; }
+  #af-tools button { padding: 8px 13px; border-radius: 10px; border: 1px solid rgba(130,150,255,.35);
+    background: rgba(12,16,30,.9); color: #dfe8ff; cursor: pointer; }
+  #af-tools button.primary { border: 0; background: linear-gradient(135deg,#5b8cff,#a855f7); color: #fff; font-weight: 600; }
+  #af-toast { position: fixed; right: 16px; bottom: 62px; z-index: 2147483647; max-width: 360px;
+    padding: 9px 12px; border-radius: 10px; background: rgba(8,12,24,.94); border: 1px solid rgba(130,150,255,.3);
+    color: #dfe8ff; font: 13px/1.5 system-ui, sans-serif; display: none; }
+</style>
+</head>
+<body>
+<div class="card" id="boot-card">
+  <div class="startup">
+    <h1>AFFiNE 正在启动</h1>
+    <p class="sub">首次启动会解包运行时并初始化 PostgreSQL / Redis，请稍候。</p>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="row"><span id="msg">准备中</span><span id="time">0 秒</span></div>
+    <div class="steps">
+      <div class="step" data-step="runtime">运行时</div>
+      <div class="step" data-step="services">数据服务</div>
+      <div class="step" data-step="migrate">数据库迁移</div>
+      <div class="step" data-step="web">AFFiNE 服务</div>
+      <div class="step" data-step="ready">就绪</div>
+    </div>
+    <pre id="logs">等待日志…</pre>
+    <div class="error" id="error"></div>
+    <button class="retry" id="retry">重试启动</button>
+    <p class="hint">默认管理后台：<code>/admin</code>。首次使用需要创建管理员账号。</p>
+  </div>
+
+  <div class="setup" id="setup">
+    <h2>创建管理员账号</h2>
+    <p>这是 AFFiNE 的首次注册，创建后即可登录并创建工作区。</p>
+    <form id="setup-form">
+      <label for="setup-name">姓名</label>
+      <input id="setup-name" name="name" autocomplete="name" required>
+      <label for="setup-email">邮箱</label>
+      <input id="setup-email" name="email" type="email" autocomplete="email" required>
+      <label for="setup-password">密码（8–32 位）</label>
+      <input id="setup-password" name="password" type="password" minlength="8" maxlength="32" autocomplete="new-password" required>
+      <button type="submit" id="setup-submit">创建并进入</button>
+      <div class="err" id="setup-err"></div>
+    </form>
+  </div>
+
+  <div class="login" id="login">
+    <h2>登录 AFFiNE</h2>
+    <p>使用管理员账号或已有账号登录。首次使用请先创建管理员。</p>
+    <form id="login-form">
+      <label for="login-email">邮箱</label>
+      <input id="login-email" name="email" type="email" autocomplete="email" required>
+      <label for="login-password">密码</label>
+      <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+      <button type="submit" id="login-submit">登录</button>
+      <div class="err" id="login-err"></div>
+    </form>
+  </div>
+</div>
+
+<div id="af-tools">
+  <button id="af-admin">管理后台</button>
+  <button id="af-home">返回应用</button>
+  <button id="af-newwin">新窗口</button>
+  <button id="af-reload" class="primary">刷新</button>
+</div>
+<div id="af-toast"></div>
+
+<script type="module">
+  // acde:actions 只授予应用的入口页面，因此处理器必须注册在这里。
+  import { actions } from 'acde:actions'
+  import { open } from 'acde:open'
+  import { window as acdeWindow } from 'acde:window'
+
+  window.__acdeOpen = open
+  try {
+    acdeWindow.on('request', function (request) {
+      if (!request || request.kind !== 'open-link' || typeof request.url !== 'string') return
+      try {
+        var target = new URL(request.url)
+        if (target.origin === location.origin && window.__acdeOpenPath) {
+          window.__acdeOpenPath(target.pathname + target.search)
+        }
+      } catch (error) {
+        // ignore bad links
+      }
+    })
+  } catch (error) {
+    // ignore
+  }
+
+  const NAMES = ['get_status', 'get_app_info', 'create_admin', 'sign_in', 'get_current_user']
+  if (!window.__affineActionsRegistered) {
+    window.__affineActionsRegistered = true
+    for (const name of NAMES) {
+      actions.handle(name, async (args) => {
+        try {
+          const res = await fetch('/__af/action', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ name, args: args || {} }),
+          })
+          return await res.json()
+        } catch (error) {
+          return { error: { code: 'network', message: String(error) } }
+        }
+      })
+    }
+  }
+</script>
+<script>
+(function () {
+  var order = ['runtime', 'services', 'migrate', 'web', 'ready']
+  window.__affineErrors = window.__affineErrors || []
+  window.addEventListener('error', function (e) {
+    window.__affineErrors.push(String((e && e.message) || e))
+  })
+  window.addEventListener('unhandledrejection', function (e) {
+    window.__affineErrors.push('REJECT ' + String((e && e.reason) || e))
+  })
+
+  function $(id) { return document.getElementById(id) }
+  function toast(text) {
+    var el = $('af-toast')
+    if (!el) return
+    el.textContent = text
+    el.style.display = 'block'
+    clearTimeout(window.__afToastTimer)
+    window.__afToastTimer = setTimeout(function () { el.style.display = 'none' }, 6000)
+  }
+  function stepIndex(phase) { return Math.max(0, order.indexOf(phase)) }
+  // Dopame 的 worker 不能联网、也不能接收 MessagePort transfer。
+  // nbstore 是 AFFiNE 的本地数据库/同步 worker，这里把它放在窗口主线程里执行：
+  // 原生 IndexedDB、fetch、WebSocket、MessagePort 都可以直接使用。
+  function MainThreadWorker(url) {
+    var listeners = []
+    var closed = false
+    var loaded = false
+    var pending = []
+    var owner = this
+    var fakeSelf = {
+      location: window.location,
+      name: "acde-main-worker",
+      onmessage: null,
+      onmessageerror: null,
+      addEventListener: function (type, listener) {
+        if (type === "message" || type === "messageerror") listeners.push({ type: type, listener: listener })
+      },
+      removeEventListener: function (type, listener) {
+        listeners = listeners.filter(function (item) { return !(item.type === type && item.listener === listener) })
+      },
+      postMessage: function (data) {
+        if (closed) return
+        var event = { data: data }
+        if (typeof owner.onmessage === "function") {
+          try { owner.onmessage(event) } catch (error) { console.error(error) }
+        }
+        listeners.slice().forEach(function (item) {
+          if (item.type !== "message") return
+          try { item.listener(event) } catch (error) { console.error(error) }
+        })
+      },
+      close: function () {
+        closed = true
+        listeners = []
+      },
+      importScripts: function () {
+        console.error("acde main worker: importScripts is not supported")
+      },
+      indexedDB: window.indexedDB,
+      IDBKeyRange: window.IDBKeyRange,
+      crypto: window.crypto,
+      navigator: window.navigator,
+      setTimeout: window.setTimeout.bind(window),
+      clearTimeout: window.clearTimeout.bind(window),
+    }
+    var fakeGlobal = Object.create(window)
+    fakeGlobal.self = fakeSelf
+    fakeGlobal.addEventListener = fakeSelf.addEventListener
+    fakeGlobal.removeEventListener = fakeSelf.removeEventListener
+    fakeGlobal.postMessage = fakeSelf.postMessage
+    function deliver(data) {
+      setTimeout(function () {
+        if (closed) return
+        var event = { data: data }
+        listeners.slice().forEach(function (item) {
+          if (item.type !== "message") return
+          try { item.listener(event) } catch (error) { console.error(error) }
+        })
+      }, 0)
+    }
+    owner.postMessage = function (data) {
+      if (!loaded) { pending.push(data); return }
+      deliver(data)
+    }
+    owner.addEventListener = function (type, listener) {
+      if (type === "message" || type === "messageerror") listeners.push({ type: type, listener: listener })
+    }
+    owner.removeEventListener = function (type, listener) {
+      listeners = listeners.filter(function (item) { return !(item.type === type && item.listener === listener) })
+    }
+    owner.terminate = function () { closed = true; listeners = [] }
+    fetch(url)
+      .then(function (response) { return response.text() })
+      .then(function (code) {
+        if (closed) return
+        // 主线程里直接用 WebSocket，避免窗口内 XHR 长轮询 12 秒超时。
+        code = code.replace(/transports:\w+\?\["polling","websocket"\]:\["websocket"\]/g, 'transports:["websocket"]')
+        // 多个 store 共用同一个 socket.io 连接；某个 store 关闭时不要把共享连接断开，
+        // 否则另一个 store 正在同步的连接会被一起关掉，表现为反复 transport error。
+        var sharedFix = /0===this\.refCount&&this\.socket\.disconnect\(\)/.test(code)
+        code = code.replace(/0===this\.refCount&&this\.socket\.disconnect\(\)/g, "!1")
+        var resetFix = /reset\(\)\{this\.socket\.disconnect\(\)\}/.test(code)
+        code = code.replace(/reset\(\)\{this\.socket\.disconnect\(\)\}/g, "reset(){}")
+        console.error("acde worker transports patched", code.indexOf('transports:["websocket"]') >= 0, "shared", sharedFix, "reset", resetFix)
+        var NativeWebSocket = window.WebSocket
+        function DebugWebSocket(url, protocols) {
+          return new NativeWebSocket(url, protocols)
+        }
+        DebugWebSocket.prototype = NativeWebSocket.prototype
+        fakeGlobal.WebSocket = DebugWebSocket
+        fakeSelf.WebSocket = DebugWebSocket
+        var factory = new Function(
+          "self",
+          "globalThis",
+          "postMessage",
+          "addEventListener",
+          "removeEventListener",
+          "WebSocket",
+          '"use strict";\n' + code
+        )
+        factory(fakeSelf, fakeGlobal, fakeSelf.postMessage, fakeSelf.addEventListener, fakeSelf.removeEventListener, DebugWebSocket)
+        loaded = true
+        var queued = pending
+        pending = []
+        queued.forEach(deliver)
+      })
+      .catch(function (error) { console.error("acde main worker load", error) })
+  }
+  // Dopame 的 worker 不能联网、也没有 IndexedDB，而且不支持 MessagePort transfer。
+  // 这里用一个同源隐藏 iframe 承载 nbstore 的 worker 脚本：iframe 里可以用原生
+  // IndexedDB / fetch / WebSocket / MessagePort，消息通过 postMessage 双向桥接。
+  function IframeWorker(url) {
+    var listeners = []
+    var closed = false
+    var ready = false
+    var pending = []
+    var owner = this
+    var iframe = document.createElement("iframe")
+    iframe.setAttribute("aria-hidden", "true")
+    iframe.style.cssText = "position:fixed;width:0;height:0;border:0;visibility:hidden"
+    function emit(data) {
+      if (closed) return
+      var event = { data: data }
+      if (typeof owner.onmessage === "function") {
+        try { owner.onmessage(event) } catch (error) { console.error(error) }
+      }
+      listeners.slice().forEach(function (item) {
+        if (item.type !== "message") return
+        try { item.listener(event) } catch (error) { console.error(error) }
+      })
+    }
+    function onWindowMessage(event) {
+      var payload = event.data
+      if (!payload || payload.__acdeWorker !== true) return
+      if (payload.data && payload.data.__acdeReady) {
+        ready = true
+        var queued = pending
+        pending = []
+        queued.forEach(function (item) {
+          iframe.contentWindow.postMessage({ __acdeToWorker: true, data: item[0] }, "*", item[1])
+        })
+        return
+      }
+      if (payload.data && payload.data.__acdeBridgeError) {
+        console.error("acde iframe worker", payload.data.__acdeBridgeError)
+        return
+      }
+      emit(payload.data)
+    }
+    window.addEventListener("message", onWindowMessage)
+    var absoluteUrl
+    try { absoluteUrl = new URL(url, location.href).href } catch (e) { absoluteUrl = url }
+    iframe.src = "/__af/frame?url=" + encodeURIComponent(absoluteUrl)
+    document.body.appendChild(iframe)
+    owner.postMessage = function (data, options) {
+      var transfer = []
+      if (Array.isArray(options)) transfer = options
+      else if (options && Array.isArray(options.transfer)) transfer = options.transfer
+      if (!ready) { pending.push([data, transfer]); return }
+      iframe.contentWindow.postMessage({ __acdeToWorker: true, data: data }, "*", transfer)
+    }
+    owner.addEventListener = function (type, listener) {
+      if (type === "message" || type === "messageerror") listeners.push({ type: type, listener: listener })
+    }
+    owner.removeEventListener = function (type, listener) {
+      listeners = listeners.filter(function (item) { return !(item.type === type && item.listener === listener) })
+    }
+    owner.terminate = function () {
+      closed = true
+      listeners = []
+      window.removeEventListener("message", onWindowMessage)
+      iframe.remove()
+    }
+    return owner
+  }
+  function installPortBridge() {
+    if (window.__acdeMainPortBridge) return
+    window.__acdeMainPortBridge = true
+    var original = Worker.prototype.postMessage
+    var pending = new Map()
+    var seq = 0
+    function replacePorts(value, ports, ids, seen) {
+      if (Array.isArray(value)) {
+        return value.map(function (item) { return replacePorts(item, ports, ids, seen) })
+      }
+      if (value instanceof MessagePort) {
+        var index = ports.indexOf(value)
+        return index >= 0 ? { __acdePortId: ids[index] } : value
+      }
+      if (value && typeof value === "object") {
+        var proto = Object.getPrototypeOf(value)
+        if (proto !== Object.prototype && proto !== null) return value
+        if (seen.has(value)) return seen.get(value)
+        var out = {}
+        seen.set(value, out)
+        Object.keys(value).forEach(function (key) {
+          out[key] = replacePorts(value[key], ports, ids, seen)
+        })
+        return out
+      }
+      return value
+    }
+    Worker.prototype.postMessage = function (message, options) {
+      try {
+        if (message && message.name && (message.name === "open" || message.name.startsWith("realtime"))) {
+          var payloadKeys = Object.keys(message.payload || {})
+          var payloadInfo = ""
+          if (message.name === "realtime.configure") {
+            var p = message.payload || {}
+            payloadInfo = " endpoint=" + p.endpoint + " auth=" + p.authenticated + " self=" + p.isSelfHosted
+          }
+          if (message.name === "open") {
+            payloadInfo = " options=" + JSON.stringify(message.payload && message.payload.options || {}).slice(0, 2500)
+          }
+        }
+        var transfer = []
+        if (Array.isArray(options)) transfer = options
+        else if (options && Array.isArray(options.transfer)) transfer = options.transfer
+        var ports = transfer.filter(function (item) { return item instanceof MessagePort })
+        if (ports.length) {
+          var ids = ports.map(function () { return "acde-port-" + (++seq) })
+          var cloned = replacePorts(message, ports, ids, new WeakMap())
+          var rest = transfer.filter(function (item) { return !(item instanceof MessagePort) })
+          var worker = this
+          ports.forEach(function (port, index) {
+            var id = ids[index]
+            pending.set(id, port)
+            try { port.start() } catch (e) { /* ignore */ }
+            port.addEventListener("message", function (event) {
+              try {
+                original.call(worker, { __acdePortIn: id, data: event.data })
+              } catch (e) {
+                console.error("acde port bridge", e)
+              }
+            })
+          })
+          if (!worker.__acdePortOutBridge) {
+            worker.__acdePortOutBridge = true
+            worker.addEventListener("message", function (event) {
+              var data = event.data
+              if (data && typeof data === "object" && typeof data.__acdePortOut === "string") {
+                var port = pending.get(data.__acdePortOut)
+                if (port) {
+                  try { port.postMessage(data.data) } catch (e) { /* ignore */ }
+                }
+              }
+            })
+          }
+          return original.call(this, cloned, rest.length ? { transfer: rest } : undefined)
+        }
+      } catch (error) {
+        console.error("acde port bridge", error)
+      }
+      return original.apply(this, arguments)
+    }
+    var NativeWorker = window.Worker
+    if (NativeWorker && !NativeWorker.__acdeWrapped) {
+      var WrappedWorker = function () {
+        var args = Array.prototype.slice.call(arguments)
+        if (typeof args[0] === "string" && (args[0].indexOf("nbstore") >= 0 || args[0].indexOf("workspace-profile") >= 0)) {
+          return new MainThreadWorker(args[0])
+        }
+        var worker = new (Function.prototype.bind.apply(NativeWorker, [null].concat(args)))()
+        worker.addEventListener("message", function (event) {
+          var data = event.data
+          if (data && typeof data === "object" && data.__acdeShim) {
+            console.error("acde shim", JSON.stringify(data))
+          }
+          if (data && typeof data === "object" && typeof data.__acdeFetch === "string") {
+            var id = data.__acdeFetch
+            fetch(data.url, {
+              method: data.method || "GET",
+              headers: data.headers || {},
+              body: data.body === null ? undefined : data.body,
+              credentials: "same-origin",
+              redirect: "manual",
+            }).then(async function (response) {
+              var buffer = await response.arrayBuffer()
+              var bytes = new Uint8Array(buffer)
+              var type = (response.headers.get("content-type") || "").toLowerCase()
+              var binary = !(type.indexOf("text") >= 0 || type.indexOf("json") >= 0 || type.indexOf("javascript") >= 0 || type.indexOf("xml") >= 0)
+              var body = ""
+              if (binary) {
+                var chunk = 0x8000
+                for (var i = 0; i < bytes.length; i += chunk) {
+                  body += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk))
+                }
+                body = btoa(body)
+              } else {
+                body = new TextDecoder().decode(bytes)
+              }
+              var headers = []
+              response.headers.forEach(function (value, key) { headers.push([key, value]) })
+              worker.postMessage({
+                __acdeFetchResult: id,
+                status: response.status,
+                statusText: response.statusText,
+                url: response.url,
+                headers: headers,
+                body: body,
+                binary: binary,
+              })
+            }).catch(function (error) {
+              worker.postMessage({ __acdeFetchResult: id, error: String(error) })
+            })
+          }
+        })
+        return worker
+      }
+      WrappedWorker.prototype = NativeWorker.prototype
+      WrappedWorker.__acdeWrapped = true
+      window.Worker = WrappedWorker
+    }
+  }
+  installPortBridge()
+  // Dopame 的窗口引擎对 BlockSuite 的自定义元素排版有缺陷：
+  // 1) 页面容器用 display:table，内容高度为 0 时整列塌陷；
+  // 2) <rich-text>/<v-line> 作为 block 级自定义元素不参与行盒排版，文本高度为 0。
+  // 挂载后做一次布局补丁，并用 MutationObserver 覆盖后续新建/切换的文档。
+  function applyEditorLayout() {
+    var doc = window.document
+    if (!doc) return
+    var vps = doc.querySelectorAll('.affine-page-viewport')
+    for (var i = 0; i < vps.length; i++) {
+      var vp = vps[i]
+      var table = vp.firstElementChild
+      if (table) {
+        table.style.setProperty('display', 'block', 'important')
+        table.style.setProperty('width', '100%', 'important')
+        table.style.setProperty('height', '100%', 'important')
+      }
+      var wrap = vp.querySelector('.editor-wrapper')
+      if (wrap) {
+        wrap.style.setProperty('height', '100%', 'important')
+        var first = wrap.firstElementChild
+        if (first) {
+          first.style.setProperty('height', '100%', 'important')
+          // 页面模式底部留白；白板模式不能留，否则画布下方缺一块。
+          if (String(wrap.className).indexOf('page-mode') >= 0) {
+            first.style.setProperty('padding-bottom', '100px', 'important')
+          }
+        }
+      }
+      var icon = vp.querySelector('.doc-icon-container')
+      if (icon) icon.style.setProperty('height', 'auto', 'important')
+      var pe = vp.querySelector('page-editor')
+      if (pe) {
+        pe.style.setProperty('display', 'block', 'important')
+        pe.style.setProperty('width', '100%', 'important')
+        pe.style.setProperty('height', 'auto', 'important')
+      }
+      var pc = vp.querySelector('.page-editor-container')
+      if (pc) {
+        pc.style.setProperty('display', 'block', 'important')
+        pc.style.setProperty('width', '100%', 'important')
+        pc.style.setProperty('height', '100%', 'important')
+      }
+      var host = vp.querySelector('editor-host')
+      if (host) {
+        host.style.setProperty('display', 'block', 'important')
+        host.style.setProperty('width', '100%', 'important')
+        host.style.setProperty('height', '100%', 'important')
+      }
+      var root = vp.querySelector('affine-page-root')
+      if (root) {
+        root.style.setProperty('display', 'block', 'important')
+        root.style.setProperty('width', '100%', 'important')
+        root.style.setProperty('min-height', '100%', 'important')
+      }
+      var rootBox = vp.querySelector('.affine-page-root-block-container')
+      if (rootBox) {
+        rootBox.style.setProperty('display', 'block', 'important')
+        rootBox.style.setProperty('width', '100%', 'important')
+      }
+      // 白板模式：画布链路上的自定义元素同样需要显式撑满。
+      var ev = vp.querySelector('.affine-edgeless-viewport')
+      if (ev) {
+        ev.style.setProperty('display', 'block', 'important')
+        ev.style.setProperty('width', '100%', 'important')
+        ev.style.setProperty('height', '100%', 'important')
+      }
+      var ee = vp.querySelector('edgeless-editor')
+      if (ee) {
+        ee.style.setProperty('display', 'block', 'important')
+        ee.style.setProperty('width', '100%', 'important')
+        ee.style.setProperty('height', '100%', 'important')
+      }
+      var er = vp.querySelector('affine-edgeless-root')
+      if (er) {
+        er.style.setProperty('display', 'block', 'important')
+        er.style.setProperty('width', '100%', 'important')
+        er.style.setProperty('height', '100%', 'important')
+      }
+      // 页面模式下块按文档流排列；白板模式由 edgeless 自己定位，不能改宽度。
+      if (root) {
+        var blocks = vp.querySelectorAll('affine-note, affine-paragraph, affine-list, affine-code')
+        for (var b = 0; b < blocks.length; b++) {
+          blocks[b].style.setProperty('display', 'block', 'important')
+          blocks[b].style.setProperty('width', '100%', 'important')
+        }
+        var boxes = vp.querySelectorAll('.affine-note-block-container, .affine-block-children-container, .affine-block-component, .affine-paragraph-block-container, .affine-paragraph-rich-text-wrapper')
+        for (var c = 0; c < boxes.length; c++) {
+          boxes[c].style.setProperty('display', 'block', 'important')
+          boxes[c].style.setProperty('width', '100%', 'important')
+        }
+      }
+    }
+    var rich = doc.querySelectorAll('.affine-page-viewport rich-text')
+    for (var r = 0; r < rich.length; r++) {
+      if (rich[r].getAttribute('data-acde-fixed') === '1') continue
+      rich[r].setAttribute('data-acde-fixed', '1')
+      rich[r].style.setProperty('display', 'inline-block', 'important')
+      rich[r].style.setProperty('width', '100%', 'important')
+      rich[r].style.setProperty('min-height', '1.5em', 'important')
+    }
+    var lines = doc.querySelectorAll('.affine-page-viewport v-line')
+    for (var l = 0; l < lines.length; l++) {
+      if (lines[l].getAttribute('data-acde-fixed') === '1') continue
+      lines[l].setAttribute('data-acde-fixed', '1')
+      lines[l].style.setProperty('display', 'block', 'important')
+      lines[l].style.setProperty('width', '100%', 'important')
+      lines[l].style.setProperty('min-height', '1.5em', 'important')
+    }
+    var texts = doc.querySelectorAll('.affine-page-viewport v-text')
+    for (var t = 0; t < texts.length; t++) {
+      if (texts[t].getAttribute('data-acde-fixed') === '1') continue
+      texts[t].setAttribute('data-acde-fixed', '1')
+      texts[t].style.setProperty('display', 'inline-block', 'important')
+      texts[t].style.setProperty('min-height', '1.5em', 'important')
+    }
+    // 引擎不会把自定义元素上的 display:none 当回事，AFFiNE 靠默认隐藏的浮层
+    // （工具条、颜色面板、tooltip）就会全部铺在画布上。这里按 AFFiNE 的
+    // data-open 约定同步可见性。
+    var toolbars = doc.querySelectorAll('editor-toolbar')
+    for (var q = 0; q < toolbars.length; q++) {
+      var tb = toolbars[q]
+      var open = tb.hasAttribute('data-open')
+      tb.style.setProperty('display', open ? 'flex' : 'none', 'important')
+      tb.style.setProperty('opacity', open ? '1' : '0', 'important')
+      if (open) {
+        tb.style.setProperty('height', '48px', 'important')
+        tb.style.setProperty('max-height', '48px', 'important')
+        tb.style.setProperty('align-items', 'center', 'important')
+        for (var k = 0; k < tb.children.length; k++) {
+          var child = tb.children[k]
+          child.style.setProperty('height', '40px', 'important')
+          child.style.setProperty('max-height', '40px', 'important')
+          child.style.setProperty('align-self', 'center', 'important')
+        }
+      }
+    }
+    var tips = doc.querySelectorAll('affine-tooltip')
+    for (var p = 0; p < tips.length; p++) {
+      tips[p].style.setProperty('display', 'none', 'important')
+    }
+  }
+  function startEditorLayout() {
+    var doc = window.document
+    if (!doc) return
+    applyEditorLayout()
+    try {
+      if (window.__acdeLayoutObserver) window.__acdeLayoutObserver.disconnect()
+      var pending = false
+      window.__acdeLayoutObserver = new MutationObserver(function () {
+        if (pending) return
+        pending = true
+        requestAnimationFrame(function () {
+          pending = false
+          applyEditorLayout()
+        })
+      })
+      window.__acdeLayoutObserver.observe(doc.documentElement, { childList: true, subtree: true })
+    } catch (e) { /* ignore */ }
+    if (window.__acdeLayoutTimer) clearInterval(window.__acdeLayoutTimer)
+    window.__acdeLayoutTimer = setInterval(applyEditorLayout, 1500)
+  }
+  window.__acdeStartEditorLayout = startEditorLayout
+  function ensureNavigationMark() {
+    try {
+      // Dopame 窗口引擎没有内置 navigationStart 标记
+      performance.mark('navigationStart', { startTime: 0 })
+    } catch (e) {
+      try { performance.mark('navigationStart') } catch (e2) { /* ignore */ }
+    }
+  }
+  function setLocation(path) {
+    try {
+      if (location.pathname !== path) history.replaceState(history.state, '', path)
+    } catch (e) { /* ignore */ }
+  }
+  function ensureTools() {
+    var tools = $('af-tools')
+    if (tools) tools.style.display = 'flex'
+  }
+  async function mount(html, path) {
+    ensureNavigationMark()
+    setLocation(path || '/')
+    // Dopame 的 document.open/write 不会清空旧文档（会追加），所以这里用解析后的
+    // 文档片段重建页面，再手动执行脚本。
+    var doc = new DOMParser().parseFromString(html, 'text/html')
+    var base = doc.createElement('base')
+    base.href = '/'
+    if (doc.head) doc.head.insertBefore(base, doc.head.firstChild)
+    for (var a = 0; a < doc.documentElement.attributes.length; a++) {
+      var attr = doc.documentElement.attributes[a]
+      document.documentElement.setAttribute(attr.name, attr.value)
+    }
+    document.documentElement.innerHTML = doc.documentElement.innerHTML
+    document.title = doc.title || 'AFFiNE'
+    for (var b = 0; b < doc.body.attributes.length; b++) {
+      var bodyAttr = doc.body.attributes[b]
+      document.body.setAttribute(bodyAttr.name, bodyAttr.value)
+    }
+    var scripts = Array.prototype.slice.call(document.querySelectorAll('script'))
+    for (var i = 0; i < scripts.length; i++) {
+      var old = scripts[i]
+      var hasSrc = old.hasAttribute('src')
+      if (hasSrc && old.hasAttribute('nomodule')) { old.remove(); continue }
+      var s = document.createElement('script')
+      for (var j = 0; j < old.attributes.length; j++) {
+        var name = old.attributes[j].name
+        if (name === 'async' || name === 'defer') continue
+        s.setAttribute(name, old.attributes[j].value)
+      }
+      s.textContent = old.textContent
+      if (hasSrc) {
+        s.async = false
+        var loaded = new Promise(function (resolve) {
+          s.onload = resolve
+          s.onerror = resolve
+          setTimeout(resolve, 15000)
+        })
+        old.parentNode.replaceChild(s, old)
+        await loaded
+      } else {
+        old.parentNode.replaceChild(s, old)
+      }
+    }
+    window.__acdeStartEditorLayout()
+  }
+  async function openPage(path) {
+    var res = await fetch('/__af/app?path=' + encodeURIComponent(path), { cache: 'no-store' })
+    if (!res.ok) throw new Error('加载页面失败（HTTP ' + res.status + '）')
+    var html = await res.text()
+    await mount(html, res.headers.get('x-affine-path') || path)
+  }
+  window.__acdeOpenPath = openPage
+  // AFFiNE 0.27 的空白云工作区需要根文档里有 meta.pages（Y.Array），
+  // 否则“新建文档”不可用。这里在应用挂载后补齐并触发同步。
+  function ensureWorkspaceMeta() {
+    var tries = 0
+    var timer = setInterval(function () {
+      tries++
+      try {
+        var w = window.currentWorkspace
+        if (w && w.rootYDoc && w.rootYDoc.getMap) {
+          var meta = w.rootYDoc.getMap('meta')
+          var YArray = w.rootYDoc.getArray('__acdeTmp').constructor
+          var pages = meta.get('pages')
+          if (!(pages && pages.constructor === YArray)) {
+            meta.set('pages', new YArray())
+          }
+          clearInterval(timer)
+          return
+        }
+      } catch (e) { /* ignore */ }
+      if (tries > 90) clearInterval(timer)
+    }, 1000)
+  }
+  async function showSetup() {
+    $('boot-card').querySelector('.startup').style.display = 'none'
+    $('setup').style.display = 'block'
+  }
+  async function showLogin() {
+    var card = $('boot-card')
+    if (!card) return
+    card.querySelector('.startup').style.display = 'none'
+    $('login').style.display = 'block'
+  }
+  // 后端刚就绪时 /api 可能仍在预热，失败后重试，避免把用户永久留在登录页。
+  async function proceed(attempt) {
+    attempt = attempt || 0
+    try {
+      var res = await fetch('/__af/session', { cache: 'no-store' })
+      if (!res.ok) throw new Error('HTTP ' + res.status)
+      var session = await res.json()
+      if (session && (session.user?.id || session.id)) {
+        if (session.workspaceId) {
+          try { localStorage.setItem('last_workspace_id', session.workspaceId) } catch (e) { /* ignore */ }
+        }
+        var target = location.pathname && location.pathname !== '/' && location.pathname !== '/bootstrap.html'
+          ? location.pathname
+          : '/'
+        await openPage(target)
+        ensureWorkspaceMeta()
+        return true
+      }
+      await showLogin()
+      return true
+    } catch (e) {
+      console.error('acde proceed failed', e)
+      if (attempt < 30) {
+        await new Promise(function (resolve) { setTimeout(resolve, 1000) })
+        return proceed(attempt + 1)
+      }
+      await showLogin()
+      return true
+    }
+  }
+  async function tick() {
+    try {
+      var res = await fetch('/__af/status', { cache: 'no-store' })
+      var s = await res.json()
+      $('msg').textContent = s.message || s.phase
+      $('time').textContent = Math.round((Date.now() - s.startedAt) / 1000) + ' 秒'
+      var idx = stepIndex(s.phase)
+      $('bar').style.width = (s.phase === 'ready' ? 100 : Math.min(92, 8 + idx * 22)) + '%'
+      var steps = document.querySelectorAll('.step')
+      for (var i = 0; i < steps.length; i++) {
+        var k = order.indexOf(steps[i].getAttribute('data-step'))
+        steps[i].className = 'step' + (k < idx ? ' done' : '') + (k === idx ? ' on' : '')
+      }
+      $('logs').textContent = (s.logs || []).join('\n')
+      if (s.error) {
+        var box = $('error')
+        box.style.display = 'block'
+        box.textContent = s.error + (window.__affineErrors.length ? '\n' + window.__affineErrors.slice(-3).join('\n') : '')
+        $('retry').style.display = 'inline-block'
+      }
+      if (s.ready) {
+        if (s.needsSetup) { await showSetup(); return }
+        await proceed()
+        return
+      }
+    } catch (e) {
+      $('msg').textContent = '正在连接本地服务…'
+    }
+    setTimeout(tick, 1200)
+  }
+  $('retry').addEventListener('click', async function () {
+    this.style.display = 'none'
+    await fetch('/__af/retry', { method: 'POST' })
+    setTimeout(tick, 800)
+  })
+  $('setup-form').addEventListener('submit', async function (event) {
+    event.preventDefault()
+    var err = $('setup-err')
+    err.textContent = ''
+    var button = $('setup-submit')
+    button.disabled = true
+    try {
+      var res = await fetch('/__af/setup', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: $('setup-name').value.trim(),
+          email: $('setup-email').value.trim(),
+          password: $('setup-password').value,
+        }),
+      })
+      var data = await res.json()
+      if (!res.ok || data.error) throw new Error(data.error || ('HTTP ' + res.status))
+      $('setup').style.display = 'none'
+      $('boot-card').style.display = 'none'
+      ensureTools()
+      await openPage('/')
+      ensureWorkspaceMeta()
+    } catch (error) {
+      err.textContent = '创建失败：' + error.message
+    } finally {
+      button.disabled = false
+    }
+  })
+  $('login-form').addEventListener('submit', async function (event) {
+    event.preventDefault()
+    var err = $('login-err')
+    err.textContent = ''
+    var button = $('login-submit')
+    button.disabled = true
+    try {
+      var res = await fetch('/__af/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          email: $('login-email').value.trim(),
+          password: $('login-password').value,
+        }),
+      })
+      var data = await res.json()
+      if (!res.ok) throw new Error(data.message || data.error || ('HTTP ' + res.status))
+      $('login').style.display = 'none'
+      $('boot-card').style.display = 'none'
+      ensureTools()
+      await openPage('/')
+      ensureWorkspaceMeta()
+    } catch (error) {
+      err.textContent = '登录失败：' + error.message
+    } finally {
+      button.disabled = false
+    }
+  })
+  $('af-admin').addEventListener('click', async function () {
+    try { await openPage('/admin'); toast('已打开管理后台') } catch (e) { toast('打开管理后台失败：' + e.message) }
+  })
+  $('af-home').addEventListener('click', async function () {
+    try { await openPage('/'); toast('已返回应用') } catch (e) { toast('返回应用失败：' + e.message) }
+  })
+  $('af-newwin').addEventListener('click', async function () {
+    try {
+      if (!window.__acdeOpen) throw new Error('运行时不支持多窗口')
+      await window.__acdeOpen('affine', { kind: 'open-link', url: location.href }, { newWindow: true })
+      toast('已请求打开新窗口')
+    } catch (e) { toast('打开新窗口失败：' + e.message) }
+  })
+  $('af-reload').addEventListener('click', async function () {
+    try { await openPage(location.pathname === '/admin' ? '/admin' : '/'); toast('已刷新') } catch (e) { toast('刷新失败：' + e.message) }
+  })
+  tick()
+})()
+</script>
+</body>
+</html>

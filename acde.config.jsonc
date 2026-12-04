@@ -1,27 +1,113 @@
 {
+  "actions": [
+    {
+      "name": "get_status",
+      "description": "Return whether the local AFFiNE stack is ready, the server URL, whether the first admin still needs to be created, and startup timing.",
+      "inputSchema": { "type": "object", "properties": {} },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ready": { "type": "boolean" },
+          "phase": { "type": "string" },
+          "message": { "type": "string" },
+          "elapsedMs": { "type": "number" },
+          "needsSetup": { "type": "boolean" },
+          "version": { "type": "string" },
+          "url": { "type": "string" }
+        }
+      },
+      "annotations": { "destructive": false, "toolRisk": "readOnly" }
+    },
+    {
+      "name": "get_app_info",
+      "description": "Return the AFFiNE version, local ports, data directory and the list of local services.",
+      "inputSchema": { "type": "object", "properties": {} },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "version": { "type": "string" },
+          "url": { "type": "string" },
+          "webPort": { "type": "number" },
+          "postgresPort": { "type": "number" },
+          "redisPort": { "type": "number" },
+          "dataDir": { "type": "string" }
+        }
+      },
+      "annotations": { "destructive": false, "toolRisk": "readOnly" }
+    },
+    {
+      "name": "create_admin",
+      "description": "Create the first AFFiNE administrator (name, email, password). This is the registration step on a fresh install; it also signs the account in.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "email": { "type": "string" },
+          "password": { "type": "string" }
+        },
+        "required": ["name", "email", "password"]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "email": { "type": "string" },
+          "name": { "type": "string" }
+        }
+      },
+      "annotations": { "destructive": false, "toolRisk": "risky" }
+    },
+    {
+      "name": "sign_in",
+      "description": "Sign in with an existing AFFiNE account and keep the session for the other actions.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "email": { "type": "string" },
+          "password": { "type": "string" }
+        },
+        "required": ["email", "password"]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "email": { "type": "string" },
+          "name": { "type": "string" }
+        }
+      },
+      "annotations": { "destructive": false, "toolRisk": "risky" }
+    },
+    {
+      "name": "get_current_user",
+      "description": "Return the account currently signed in for the agent session, or null.",
+      "inputSchema": { "type": "object", "properties": {} },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "signedIn": { "type": "boolean" },
+          "user": { "type": "object" }
+        }
+      },
+      "annotations": { "destructive": false, "toolRisk": "readOnly" }
+    }
+  ],
   "$schema": "./acde.config.schema.json",
-  // A window app: a plain web page (index.html), with an optional backend in server.ts. System features come from
-  // acde:* modules (import { fs } from 'acde:fs'), granted by capabilities. For editor types write
-  // /// <reference types="@acde/api/app" /> (the app modules; shell modules are only for desktops and their own apps).
   "type": "app",
-  "id": "my-app",
-  "label": "My App",
-  // icon: a freedesktop icon name (application-x-executable, accessories-calculator …) or an .svg / .png in the project (like "icon.svg"),
-  // copied into the package at build time.
-  "icon": "application-x-executable",
-  "entry": "index.html",
-  // capabilities: the system features the app uses. "fs": true gives the app's private folder and the folders the user
-  // picks for it; name public places in fs.roots, and declaring one is what gives the app access to it:
-  // "fs": { "roots": ["documents"] }
-  // (desktop, documents, downloads, music, pictures, videos).
+  "id": "affine",
+  "label": "AFFiNE 知识库",
+  "icon": "icon.svg",
+  "entry": "bootstrap.html",
+  "size": [1440, 900],
+  "heapMb": 4096,
+  "multiple": true,
   "capabilities": {},
-  // optional: capabilities the app can run without; they are not imported statically but taken with
-  // await import('acde:<name>'), which rejects where the platform lacks them.
   "optional": [],
-  // services: desktop services the app uses (import 'acde:<name>'); not the name of a system module.
   "services": [],
-  // requests: the private requests the app accepts (another app calls open('my-app', { kind: '<name>' }));
-  // schemes: the URL schemes whose links it opens (lower case, without the colon).
   "requests": [],
-  "schemes": []
+  "schemes": [],
+  "backend": {
+    "entry": "server.ts",
+    "port": 3000
+  }
 }

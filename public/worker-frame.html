@@ -1,0 +1,61 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>worker frame</title></head>
+<body>
+<script>
+(function () {
+  var root = window
+  var log = root.__acdeFrameLog = []
+  function note(text) { log.push(text); if (log.length > 60) log.shift() }
+  var params = new URLSearchParams(location.search)
+  var workerUrl = params.get("url") || ""
+  note("start " + workerUrl.slice(-40))
+  var queue = []
+  var loaded = false
+  function dispatch(data) {
+    note("dispatch " + (data && (data.name || data.type || "")) + " port=" + !!(data && data.payload && data.payload.port))
+    root.dispatchEvent(new MessageEvent("message", { data: data }))
+  }
+  function send(data, transfer) {
+    parent.postMessage({ __acdeWorker: true, data: data }, "*", transfer)
+  }
+  root.addEventListener("message", function (event) {
+    var payload = event.data
+    if (!payload || payload.__acdeToWorker !== true) return
+    note("recv " + (payload.data && (payload.data.name || payload.data.type || "")))
+    if (!loaded) { queue.push(payload.data); return }
+    dispatch(payload.data)
+  })
+  var fakeSelf = Object.create(root)
+  fakeSelf.postMessage = send
+  fakeSelf.addEventListener = root.addEventListener.bind(root)
+  fakeSelf.removeEventListener = root.removeEventListener.bind(root)
+  fakeSelf.globalThis = root
+  fetch(workerUrl, { cache: "no-store" })
+    .then(function (response) { return response.text() })
+    .then(function (code) {
+      // Dopame 里 XHR 长轮询会被 12 秒断开，强制 socket.io 使用 WebSocket。
+      code = code.replace(/transports:\w+\?\["polling","websocket"\]:\["websocket"\]/g, 'transports:["websocket"]')
+      var factory = new Function(
+        "self",
+        "postMessage",
+        "addEventListener",
+        "removeEventListener",
+        "globalThis",
+        '"use strict";\n' + code
+      )
+      factory(fakeSelf, send, root.addEventListener.bind(root), root.removeEventListener.bind(root), root)
+      loaded = true
+      note("loaded")
+      var waiting = queue
+      queue = []
+      waiting.forEach(dispatch)
+      parent.postMessage({ __acdeWorker: true, data: { __acdeReady: true } }, "*")
+    })
+    .catch(function (error) {
+      parent.postMessage({ __acdeWorker: true, data: { __acdeBridgeError: String(error) } }, "*")
+    })
+})()
+</script>
+</body>
+</html>

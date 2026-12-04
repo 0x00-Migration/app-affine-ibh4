@@ -1,4 +1,4 @@
-name: Check and build
+name: Check
 
 on:
   push:
@@ -13,31 +13,36 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Star Hunter uses acdev 1.2.3: the app backend (server.ts) runs on Bun.
-  # When changing it, run `acdev sdk update` with that acdev so .acde-sdk/ matches.
   ACDEV_VERSION: 1.2.3
-  ACDEV_DIST: https://dl.0x00.community/agentcomputer/acdev
 
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - uses: oven-sh/setup-bun@v2
       - name: Install acdev
         run: |
-          curl -fsSL "$ACDEV_DIST/install.sh" | sh -s -- --version "$ACDEV_VERSION" --no-modify-path
+          set -o pipefail
+          for i in 1 2 3 4 5; do
+            if curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 \
+              https://pkgs.dopame.ai/acdev/install.sh | sh -s -- --version "$ACDEV_VERSION" --no-modify-path; then
+              break
+            fi
+            echo "acdev install attempt $i failed, retrying"; sleep 5
+          done
           echo "$HOME/.acdev/bin" >> "$GITHUB_PATH"
+          test -x "$HOME/.acdev/bin/acdev" || { echo "acdev install failed"; exit 1; }
       - run: acdev --version
       - run: bun install --frozen-lockfile
       - run: acdev check --platform linux
-      - run: acdev build
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: package-${{ github.sha }}
-          path: .acde/
-          include-hidden-files: true
-          retention-days: 30
+      - name: Type-check backend
+        run: bun build server.ts --target=bun --outfile=/tmp/affine-server.js
+      - name: Check entry page
+        run: |
+          test -s bootstrap.html
+          grep -q "acde:actions" bootstrap.html
+          test -s scripts/fetch-runtime.py

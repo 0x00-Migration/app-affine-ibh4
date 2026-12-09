@@ -371,7 +371,7 @@ async function ensureRedis() {
     return
   }
   setPhase("services", "启动 Redis")
-  spawnService("redis", join(RT, "redis", "bin", "redis-server"), [
+  spawnService("redis", join(RT, "redis", "redis-server"), [
     "--port", String(PORTS.redis),
     "--dir", DIRS.redis,
     "--save", "",
